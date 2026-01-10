@@ -1,0 +1,331 @@
+Desafio - Conhecimento Teórico
+
+Para responder as questões a seguir, não se preocupe em seguir uma sintaxe ou estrutura, você pode usar uma linguagem
+natural ou um código simples em portugol ou python para desenvolver. Não use funções de alguma linguagem especifica,
+como orderBy, sort, substring...
+
+1. Sabendo que você tem dois arrays de números inteiros, crie um terceiro array com a junção dos dois anteriores em
+ordem crescente.
+
+	def merge_arrays_ordenados(arr1, arr2):
+	    """
+	    Usa dois ponteiros, similar ao merge do MergeSort
+	    """
+	    resultado = []
+	    i, j = 0, 0
+	    
+	    # Percorre ambos arrays simultaneamente
+	    while i < len(arr1) and j < len(arr2):
+		if arr1[i] < arr2[j]:
+		    resultado.append(arr1[i])
+		    i += 1
+		else:
+		    resultado.append(arr2[j])
+		    j += 1
+	    
+	    # Adiciona elementos restantes
+	    resultado.extend(arr1[i:])
+	    resultado.extend(arr2[j:])
+	    
+	    return resultado
+
+	Concatenar e depois ordenar seria O((n+m)log(n+m)), enquanto esta solução é linear.
+
+
+2. Imagine que você tenha uma tela com duas entradas, uma com o texto e outra com a string a ser encontrada. Monte um
+algoritmo para encontrar a posição dessa string nesse texto. Caso não encontre, retornar -1.
+
+	def buscar_substring(texto, padrao):
+	    """
+	    Implementação do algoritmo KMP (Knuth–Morris–Pratt)
+	    """
+	    if not padrao:
+		return 0
+	    
+	    # Pré-processamento do padrão
+	    lps = [0] * len(padrao)  # Longest Prefix Suffix
+	    comprimento = 0
+	    i = 1
+	    
+	    while i < len(padrao):
+		if padrao[i] == padrao[comprimento]:
+		    comprimento += 1
+		    lps[i] = comprimento
+		    i += 1
+		else:
+		    if comprimento != 0:
+		        comprimento = lps[comprimento-1]
+		    else:
+		        lps[i] = 0
+		        i += 1
+	    
+	    # Busca do padrão
+	    i = j = 0
+	    while i < len(texto):
+		if padrao[j] == texto[i]:
+		    i += 1
+		    j += 1
+		    
+		    if j == len(padrao):
+		        return i - j
+		else:
+		    if j != 0:
+		        j = lps[j-1]
+		    else:
+		        i += 1
+	    
+	    return -1
+
+	Para buscas únicas em textos pequenos, uma abordagem simples é suficiente, mas para sistemas de busca real-time, KMP é superior.
+
+3. Dando um número N inteiro, escreva um algoritmo que descreva os N números da sequencia de Fibonacci.
+
+	def fibonacci(n):
+	    
+	    if n <= 0:
+		return []
+	    elif n == 1:
+		return [0]
+	    
+	    resultado = [0, 1]
+	    
+	    for i in range(2, n):
+		resultado.append(resultado[i-1] + resultado[i-2])
+	    
+	    return resultado
+
+4. Crie uma função ou procedimento que receba uma matriz AxB do tipo numérico e dois parâmetros que indicam o
+tamanho da matriz A, B. Encontre o maior número dessa matriz.
+
+	def maior_na_matriz(matriz, A, B):
+	    if A == 0 or B == 0 or matriz is None:
+		return None
+
+	    maior = None
+
+	    for i in range(A):
+		# Verifica se a linha existe
+		if i >= len(matriz):
+		    break
+
+		linha = matriz[i]
+
+		# Verifica se a linha é válida
+		if linha is None or len(linha) == 0:
+		    continue
+
+		# Limita a varredura ao menor tamanho entre B e o tamanho real da linha
+		limite_colunas = B
+		if len(linha) < B:
+		    limite_colunas = len(linha)
+
+		for j in range(limite_colunas):
+		    if maior is None or linha[j] > maior:
+		        maior = linha[j]
+
+	    return maior
+
+5. Informando uma entrada numérica N, informe o total da multiplicação de N números primos seguidos.
+
+	def multiplicacao_n_primos(n):
+	    """
+	    Gera os N primeiros primos e retorna seu produto
+	    """
+	    if n <= 0:
+		return 1
+	    
+	    primos = []
+	    numero = 2
+	    
+	    while len(primos) < n:
+		eh_primo = True
+		# Verifica divisibilidade até sqrt(numero)
+		limite = int(numero ** 0.5) + 1
+		
+		for primo in primos:
+		    if primo > limite:
+		        break
+		    if numero % primo == 0:
+		        eh_primo = False
+		        break
+		
+		if eh_primo:
+		    primos.append(numero)
+		
+		numero += 1 if numero == 2 else 2  # Pula pares após o 2
+	    
+	    # Calcula produto com cuidado para overflow
+	    produto = 1
+	    for primo in primos:
+		produto *= primo
+	    
+	    return produto
+
+
+Para as questões seguintes, considere a seguinte estrutura de tabela.
+Produto -> Id, descrição, unidade de medida, valor, tamanho em metros quadrados.
+Armazém -> Id, nome, espaço disponível em metros quadrados.
+ProdxArmazem -> IdProduto, IdArmazem, Qtd.
+
+Considerando o banco de dados anterior e usando linguagem SQL.
+
+1. Realize as criações das tabelas, definindo seus relacionamentos e chaves.
+
+	CREATE TABLE Produto (
+	    Id INT PRIMARY KEY IDENTITY(1,1),
+	    Descricao NVARCHAR(255) NOT NULL,
+	    UnidadeMedida VARCHAR(20) NOT NULL,
+	    Valor DECIMAL(10,2) CHECK (Valor >= 0),
+	    TamanhoM2 DECIMAL(10,2) CHECK (TamanhoM2 > 0),
+	    DataCadastro DATETIME DEFAULT GETDATE(),
+	    Ativo BIT DEFAULT 1
+	);
+
+	CREATE TABLE Armazem (
+	    Id INT PRIMARY KEY IDENTITY(1,1),
+	    Nome NVARCHAR(100) NOT NULL UNIQUE,
+	    EspacoDisponivelM2 DECIMAL(10,2) CHECK (EspacoDisponivelM2 >= 0),
+	    Localizacao GEOGRAPHY NULL, -- Para análises geográficas futuras
+	    CapacidadeTotalM2 DECIMAL(10,2) NOT NULL
+	);
+
+	CREATE TABLE ProdxArmazem (
+	    IdProduto INT,
+	    IdArmazem INT,
+	    Quantidade INT CHECK (Quantidade >= 0),
+	    DataAtualizacao DATETIME DEFAULT GETDATE(),
+	    PRIMARY KEY (IdProduto, IdArmazem),
+	    FOREIGN KEY (IdProduto) REFERENCES Produto(Id) ON DELETE CASCADE,
+	    FOREIGN KEY (IdArmazem) REFERENCES Armazem(Id) ON DELETE CASCADE,
+	    
+	    -- Garante que não excede espaço disponível
+	    CONSTRAINT CHK_Espaco CHECK (
+		Quantidade * (SELECT TamanhoM2 FROM Produto WHERE Id = IdProduto) <= 
+		(SELECT EspacoDisponivelM2 FROM Armazem WHERE Id = IdArmazem)
+	    )
+	);
+
+	-- Índices para performance
+	CREATE INDEX IX_Produto_Descricao ON Produto(Descricao);
+	CREATE INDEX IX_ProdxArmazem_Produto ON ProdxArmazem(IdProduto);
+	CREATE INDEX IX_ProdxArmazem_Armazem ON ProdxArmazem(IdArmazem);
+
+
+2. Crie uma consulta que informe todos os armazéns com o total ocupado
+
+	SELECT 
+	    A.Id,
+	    A.Nome,
+	    A.EspacoDisponivelM2,
+	    A.CapacidadeTotalM2,
+	    ISNULL(SUM(P.TamanhoM2 * PA.Quantidade), 0) AS TotalOcupadoM2,
+	    ROUND((ISNULL(SUM(P.TamanhoM2 * PA.Quantidade), 0) / 
+		   A.CapacidadeTotalM2) * 100, 2) AS PercentualOcupacao
+	FROM Armazem A
+	LEFT JOIN ProdxArmazem PA ON A.Id = PA.IdArmazem
+	LEFT JOIN Produto P ON PA.IdProduto = P.Id
+	GROUP BY A.Id, A.Nome, A.EspacoDisponivelM2, A.CapacidadeTotalM2
+	ORDER BY PercentualOcupacao DESC;
+
+3. Crie uma procedure que dado um produto como parâmetro, informe os 5 armazéns com maior quantidade desse
+produto.
+
+	CREATE PROCEDURE sp_Top5ArmazensPorProduto
+	    @IdProduto INT,
+	    @PageSize INT = 5
+	AS
+	BEGIN
+	    SET NOCOUNT ON;
+	    
+	    BEGIN TRY
+		IF NOT EXISTS (SELECT 1 FROM Produto WHERE Id = @IdProduto)
+		BEGIN
+		    RAISERROR('Produto não encontrado', 16, 1);
+		    RETURN;
+		END
+		
+		SELECT TOP (@PageSize)
+		    A.Id,
+		    A.Nome,
+		    PA.Quantidade,
+		    P.Descricao,
+		    ROW_NUMBER() OVER (ORDER BY PA.Quantidade DESC) AS Ranking
+		FROM ProdxArmazem PA
+		INNER JOIN Armazem A ON PA.IdArmazem = A.Id
+		INNER JOIN Produto P ON PA.IdProduto = P.Id
+		WHERE PA.IdProduto = @IdProduto
+		ORDER BY PA.Quantidade DESC;
+	    END TRY
+	    BEGIN CATCH
+		-- Log de erro (em sistema real)
+		SELECT 
+		    ERROR_NUMBER() AS ErrorNumber,
+		    ERROR_MESSAGE() AS ErrorMessage;
+	    END CATCH
+	END;
+
+4. Crie um relatório que mostre os produtos que estão em mais armazéns (em quantidade de armazéns e não em
+acumulado).
+
+	WITH ContagemArmazens AS (
+	    SELECT 
+		P.Id,
+		P.Descricao,
+		COUNT(DISTINCT PA.IdArmazem) AS TotalArmazens,
+		DENSE_RANK() OVER (ORDER BY COUNT(DISTINCT PA.IdArmazem) DESC) AS Ranking
+	    FROM Produto P
+	    LEFT JOIN ProdxArmazem PA ON P.Id = PA.IdProduto
+	    GROUP BY P.Id, P.Descricao
+	)
+	SELECT 
+	    Id,
+	    Descricao,
+	    TotalArmazens,
+	    Ranking
+	FROM ContagemArmazens
+	WHERE TotalArmazens > 0
+	ORDER BY TotalArmazens DESC;
+
+5. Crie uma consulta que mostre os produtos sem armazém alocados.
+
+	SELECT 
+	    P.Id,
+	    P.Descricao,
+	    P.Valor,
+	    P.TamanhoM2,
+	    'AÇÃO: Necessita alocação' AS Status
+	FROM Produto P
+	LEFT JOIN ProdxArmazem PA ON P.Id = PA.IdProduto
+	WHERE PA.IdProduto IS NULL
+	    AND P.Ativo = 1;
+
+6. Crie um relatório que mostre a lista de armazém com maior valor financeiro para empresa em ordem decrescente.
+
+	WITH ValorPorArmazem AS (
+	    SELECT 
+		A.Id,
+		A.Nome,
+		SUM(P.Valor * PA.Quantidade) AS ValorTotal,
+		SUM(SUM(P.Valor * PA.Quantidade)) OVER() AS ValorGeral,
+		RANK() OVER (ORDER BY SUM(P.Valor * PA.Quantidade) DESC) AS Posicao
+	    FROM Armazem A
+	    INNER JOIN ProdxArmazem PA ON A.Id = PA.IdArmazem
+	    INNER JOIN Produto P ON PA.IdProduto = P.Id
+	    GROUP BY A.Id, A.Nome
+	)
+	SELECT 
+	    Id,
+	    Nome,
+	    ValorTotal,
+	    ROUND((ValorTotal / NULLIF(ValorGeral, 0)) * 100, 2) AS PercentualContribuicao,
+	    Posicao,
+	    CASE 
+		WHEN Posicao <= 3 THEN 'Alta Prioridade'
+		WHEN Posicao <= 10 THEN 'Média Prioridade'
+		ELSE 'Baixa Prioridade'
+	    END AS CategoriaPrioridade
+	FROM ValorPorArmazem
+	ORDER BY Posicao;
+
+
+
