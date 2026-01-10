@@ -1,0 +1,73 @@
+
+services:
+  os-system-db:
+    container_name: os-system-db
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ossystemdb
+    ports:
+      - "5433:5432"  
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - osSystemNetwork
+
+  os-system-api:
+    container_name: os-system-api
+    build:
+      context: ./os-system-backend
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    depends_on:
+      os-system-db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      API_PORT: ${API_PORT}
+      HOST: ${HOST}
+    volumes:
+      - ./os-system-backend:/app
+      # Persistir uploads
+      - ./os-system-backend/uploads:/app/uploads
+    command: sh -c "npx prisma generate && npx prisma migrate deploy && npm run docker:dev"
+    networks:
+      - osSystemNetwork
+  
+  os-system-frontend:
+    container_name: os-system-frontend
+    build:
+      context: ./os-system-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - os-system-api
+    volumes:
+      - ./os-system-frontend:/app
+    environment:
+      - NODE_ENV=development
+      - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+    command: sh -c "npm run dev"
+    networks:
+      - osSystemNetwork
+
+volumes:
+  pgdata:
+
+networks:
+  osSystemNetwork:
+    name: osSystemNetwork

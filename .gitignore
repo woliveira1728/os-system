@@ -1,0 +1,15 @@
+# Ignore OS-specific files
+os-system-backend/
+os-system-frontend/
+node_modules/
+**/node_modules/
+
+# Builds
+dist/
+
+# Environment files
+.env
+
+# Dependency directories
+package-lock.json
+yarn.lock
